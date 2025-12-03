@@ -1,41 +1,65 @@
 library(shiny)
-library(dplyr)
 library(ggplot2)
+library(dplyr)
+library(DT)
 
 ui <- fluidPage(
-
-    titlePanel("Starwars"),
-    h1("Star Wars Characters"),
-
-    sidebarLayout(
-        sidebarPanel(
-            sliderInput("taille",
-                        "Height of characters :",
-                        min = 0,
-                        max = 250,
-                        value = 100)
-        ),
-
-        mainPanel(
-           plotOutput("StarwarsPlot")
-        )
+  titlePanel("Star Wars"),
+  h1("Star Wars Characters"),
+  sidebarLayout(
+    sidebarPanel(
+      sliderInput(inputId = "Taille",
+                  label = "Taille des personnages",
+                  min = 0,
+                  max = 250,
+                  value = 30),
+      
+      selectInput(inputId = "gender",
+                  label = "Genre",
+                  choices = c("feminine","masculine"),
+                  selected = "feminine"
     )
+    ),
+    mainPanel(
+      textOutput(outputId = "textstarwars"),
+      plotOutput(outputId = "StarWarsPlot"),
+      DT::DTOutput(outputId = "tableau")
+    )
+  )
 )
 
-# Define server logic required to draw a histogram
-server <- function(input, output) {
 
-    output$StarwarsPlot <- renderPlot({
-      starwars |> 
-        filter(height > input$taille) |>
-        ggplot(aes(x = height)) +
-        geom_histogram(
-          binwidth = 10, 
-          fill = "darkgray", 
-          color = "white"
-        )
-    })
+
+server <- function(input, output) {
+  
+  
+  output$StarWarsPlot <- renderPlot({
+    starwars |> 
+      filter(height > input$Taille & gender == input$gender) |>
+      ggplot(aes(x = height)) +
+      geom_histogram(
+        binwidth = 10, 
+        fill = "pink", 
+        color = "white") +
+    labs(title=paste("Genre choisi :", input$gender))
+  })
+  
+  output$textstarwars <- renderText ({
+    nombre_lignes <- starwars |>
+      filter(height > input$Taille & gender == input$gender) |>
+      nrow() 
+    
+    paste("Nb lignes :", nombre_lignes)
+  })
+  
+  output$tableau <- DT::renderDT({
+    starwars |>
+      filter(height > input$Taille & gender == input$gender)
+  })
 }
 
-# Run the application 
+
+
+
+#Run the application
 shinyApp(ui = ui, server = server)
